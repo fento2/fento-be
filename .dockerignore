@@ -1,0 +1,22 @@
+# Don't send these to the Docker build context (faster builds, smaller context).
+.git
+.gitignore
+.env
+.env.local
+
+# Build artifacts
+bin/
+tmp/
+out/
+*.exe
+build-errors.log
+
+# Local tooling / IDE
+.idea/
+.vscode/
+.air.toml
+Makefile
+
+# Docs
+README.md
+*.md

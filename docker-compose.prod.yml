@@ -1,0 +1,80 @@
+# Production stack: backend (fento-be) + Postgres + Redis, all in Docker.
+# Deploy on the Ubuntu server with:
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Differences vs the dev file:
+#   - Includes the "fento-be" service (built from the Dockerfile).
+#   - DB/Redis ports are NOT published to the host (only the backend can reach
+#     them over the internal network) — safer.
+#   - Secrets come from the environment / .env, not hardcoded.
+#   - Inside the network, the backend reaches services by name: "db" and "redis".
+services:
+  fento-be:
+    build: .
+    container_name: fento-app
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      # Note the host is "db"/"redis" (service names), not localhost.
+      DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable"
+      REDIS_URL: "redis://redis:6379/0"
+    ports:
+      - "8080:8080" # the only port exposed to the outside world
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  db:
+    image: postgres:16-alpine
+    container_name: fento-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    # No "ports:" here — DB is only reachable from inside the Docker network.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "max_connections=20"
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  redis:
+    image: redis:7-alpine
+    container_name: fento-redis
+    restart: unless-stopped
+    # No "ports:" here either — Redis is internal-only.
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+volumes:
+  pgdata:
+  redisdata:

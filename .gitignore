@@ -1,0 +1,34 @@
+# Binaries / build artifacts
+/bin/
+/out/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Air hot-reload
+/tmp/
+build-errors.log
+
+# Environment (NEVER commit secrets!)
+.env
+.env.local
+
+# Test & coverage
+*.test
+*.out
+coverage.*
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go workspace (optional, usually not committed)
+go.work
+go.work.sum

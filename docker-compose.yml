@@ -1,0 +1,54 @@
+# Local development services: Postgres + Redis.
+# The Go backend runs OUTSIDE Docker here (via `air`/`go run`) so you keep
+# hot-reload. For the full "everything in Docker" setup, see docker-compose.prod.yml.
+#
+# Start with: docker compose up -d
+# Stop with:  docker compose down   (data persists in the named volumes)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fento-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fento
+      POSTGRES_PASSWORD: fento12345
+      POSTGRES_DB: fento
+    ports:
+      # host 5433 -> container 5432. Host port is 5433 to avoid clashing with a
+      # native PostgreSQL install already using 5432 on Windows.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data # data survives container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fento -d fento"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    # Memory-friendly tuning for a 4GB machine.
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "max_connections=20"
+
+  redis:
+    image: redis:7-alpine
+    container_name: fento-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379" # connect from Go via localhost:6379
+    volumes:
+      - redisdata:/data # persist Redis data across restarts
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    # --maxmemory caps RAM usage; allkeys-lru evicts least-used keys when full.
+    # Friendly to a 4GB machine.
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+
+volumes:
+  pgdata:
+  redisdata:
