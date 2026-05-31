@@ -14,6 +14,7 @@ services:
     container_name: fento-app
     restart: unless-stopped
     environment:
+      APP_ENV: "${APP_ENV}"
       PORT: "8080"
       # Note the host is "db"/"redis" (service names), not localhost.
       DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable"
